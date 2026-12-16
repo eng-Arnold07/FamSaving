@@ -20,10 +20,13 @@ function needsSsl(connectionString: string): boolean {
   );
 }
 
+function usesWorkerRole(connectionString: string): boolean {
+  return connectionString.includes('famsaving_worker');
+}
+
 function createPgClient(connectionString: string, isHyperdrive: boolean): Client {
   return new Client({
     connectionString,
-    // Hyperdrive terminates TLS locally at the Cloudflare edge; direct Supabase needs TLS
     ssl: !isHyperdrive && needsSsl(connectionString) ? { rejectUnauthorized: false } : undefined,
   });
 }
@@ -31,7 +34,8 @@ function createPgClient(connectionString: string, isHyperdrive: boolean): Client
 async function resolveConnection(kind: 'admin' | 'app'): Promise<{
   connectionString: string;
   isHyperdrive: boolean;
-  useSetLocalRole: boolean;
+  useSetLocalAppRole: boolean;
+  useSetLocalServiceRole: boolean;
 }> {
   const bindings = await getRuntimeBindings();
 
@@ -39,24 +43,33 @@ async function resolveConnection(kind: 'admin' | 'app'): Promise<{
     return {
       connectionString: bindings.HYPERDRIVE.connectionString,
       isHyperdrive: true,
-      useSetLocalRole: kind === 'app',
+      useSetLocalAppRole: kind === 'app',
+      useSetLocalServiceRole: kind === 'admin' && usesWorkerRole(bindings.HYPERDRIVE.connectionString),
     };
   }
 
   const adminUrl = bindings.ADMIN_DATABASE_URL ?? bindings.DATABASE_URL ?? LOCAL_ADMIN_FALLBACK;
   const appUrl = bindings.DATABASE_URL ?? LOCAL_APP_FALLBACK;
-
-  // If connecting via a single Supabase/admin connection string, use SET LOCAL ROLE famsaving_app for RLS
   const sameUrl = !bindings.ADMIN_DATABASE_URL || adminUrl === appUrl;
-  const isSupabaseUser = appUrl.includes('postgres.') || appUrl.includes('supabase.co') || appUrl.includes('supabase.com');
+  const isSupabaseUser =
+    appUrl.includes('postgres.') ||
+    appUrl.includes('famsaving_worker') ||
+    appUrl.includes('supabase.co') ||
+    appUrl.includes('supabase.com');
 
   if (kind === 'admin') {
-    return { connectionString: adminUrl, isHyperdrive: false, useSetLocalRole: false };
+    return {
+      connectionString: adminUrl,
+      isHyperdrive: false,
+      useSetLocalAppRole: false,
+      useSetLocalServiceRole: usesWorkerRole(adminUrl),
+    };
   }
   return {
     connectionString: appUrl,
     isHyperdrive: false,
-    useSetLocalRole: sameUrl || isSupabaseUser,
+    useSetLocalAppRole: sameUrl || isSupabaseUser,
+    useSetLocalServiceRole: false,
   };
 }
 
@@ -83,9 +96,10 @@ export interface DbQueryClient {
 
 /**
  * Admin query facade:
- * - On Cloudflare Workers: opens a fresh per-request Client (or Hyperdrive connection) and closes it in finally
+ * - On Cloudflare Workers: opens a fresh per-request Client and closes it in finally
  *   to satisfy Cloudflare Workers' strict single-request I/O lifecycle.
- * - On Node.js: reuses the persistent connection pool.
+ * - When connected via the fail-closed `famsaving_worker` role, explicitly activates
+ *   `SET LOCAL ROLE service_role` inside a transaction for auth/session/engine queries.
  */
 export const adminPool: DbQueryClient = {
   async query<R extends QueryResultRow = QueryResultRow>(
@@ -97,12 +111,40 @@ export const adminPool: DbQueryClient = {
       const client = createPgClient(conn.connectionString, conn.isHyperdrive);
       await client.connect();
       try {
+        if (conn.useSetLocalServiceRole) {
+          await client.query('BEGIN');
+          await client.query('SET LOCAL ROLE service_role');
+          const res = await client.query<R>(text, values);
+          await client.query('COMMIT');
+          return res;
+        }
         return await client.query<R>(text, values);
+      } catch (err) {
+        if (conn.useSetLocalServiceRole) {
+          await client.query('ROLLBACK').catch(() => undefined);
+        }
+        throw err;
       } finally {
         await client.end().catch(() => undefined);
       }
     }
+
     const pool = getNodePool('admin', conn.connectionString);
+    if (conn.useSetLocalServiceRole) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SET LOCAL ROLE service_role');
+        const res = await client.query<R>(text, values);
+        await client.query('COMMIT');
+        return res;
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
     return pool.query<R>(text, values);
   },
 };
@@ -129,7 +171,7 @@ export async function withUserDb<T>(
     await client.connect();
     try {
       await client.query('BEGIN');
-      if (conn.useSetLocalRole) {
+      if (conn.useSetLocalAppRole) {
         await client.query('SET LOCAL ROLE famsaving_app');
       }
       await client.query(`SELECT set_config('app.current_profile_id', $1, true)`, [ctx.profileId]);
@@ -150,7 +192,7 @@ export async function withUserDb<T>(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    if (conn.useSetLocalRole) {
+    if (conn.useSetLocalAppRole) {
       await client.query('SET LOCAL ROLE famsaving_app');
     }
     await client.query(`SELECT set_config('app.current_profile_id', $1, true)`, [ctx.profileId]);
@@ -178,6 +220,9 @@ export async function withAdminDb<T>(fn: (client: PoolClient | Client) => Promis
     await client.connect();
     try {
       await client.query('BEGIN');
+      if (conn.useSetLocalServiceRole) {
+        await client.query('SET LOCAL ROLE service_role');
+      }
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
@@ -193,6 +238,9 @@ export async function withAdminDb<T>(fn: (client: PoolClient | Client) => Promis
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if (conn.useSetLocalServiceRole) {
+      await client.query('SET LOCAL ROLE service_role');
+    }
     const result = await fn(client);
     await client.query('COMMIT');
     return result;

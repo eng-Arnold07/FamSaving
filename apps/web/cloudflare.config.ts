@@ -21,9 +21,9 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      RECEIPTS_BUCKET: bindings.r2({ name: "famsaving-receipts" }),
       SUPABASE_URL: bindings.text("https://iplauuylleqnoyivicnq.supabase.co"),
       DATABASE_URL: bindings.secret(),
-      SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       RECEIPT_SIGNING_SECRET: bindings.secret(),
     },
   }),
