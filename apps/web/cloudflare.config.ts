@@ -6,6 +6,7 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-16",
     compatibilityFlags: ["nodejs_compat"],
+    workersDev: true,
     placement: {
       region: "aws:eu-west-1",
     },
@@ -21,6 +22,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      HYPERDRIVE: bindings.hyperdrive({ id: "acc7c58cee94436b88a826d1fbfb9289" }),
       RECEIPTS_BUCKET: bindings.r2({ name: "famsaving-receipts" }),
       SUPABASE_URL: bindings.text("https://iplauuylleqnoyivicnq.supabase.co"),
       DATABASE_URL: bindings.secret(),

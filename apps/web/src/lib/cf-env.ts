@@ -39,12 +39,21 @@ export function isCloudflareWorkersRuntime(): boolean {
   );
 }
 
+let cachedSigningSecret: string | undefined;
+
+export function getCachedSigningSecret(): string | undefined {
+  return cachedSigningSecret;
+}
+
 export async function getRuntimeBindings(): Promise<RuntimeBindings> {
   if (isCloudflareWorkersRuntime()) {
     try {
       const modName = 'cloudflare:workers';
       const mod = (await import(/* webpackIgnore: true */ modName)) as { env?: RuntimeBindings };
       if (mod?.env) {
+        if (typeof mod.env.RECEIPT_SIGNING_SECRET === 'string' && mod.env.RECEIPT_SIGNING_SECRET.length > 0) {
+          cachedSigningSecret = mod.env.RECEIPT_SIGNING_SECRET;
+        }
         return mod.env;
       }
     } catch {

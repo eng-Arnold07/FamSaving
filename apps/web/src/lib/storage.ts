@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getRuntimeBindings, isCloudflareWorkersRuntime } from './cf-env';
+import { getCachedSigningSecret, getRuntimeBindings, isCloudflareWorkersRuntime } from './cf-env';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB per PRD
 const SIGNED_URL_TTL_SECONDS = 10 * 60; // 10 minutes per PRD
@@ -20,7 +20,11 @@ function getExt(fileName: string): string {
 }
 
 function getSigningSecretSync(): string {
-  return process.env.RECEIPT_SIGNING_SECRET ?? 'famsaving-local-receipt-signing-secret-v1';
+  return (
+    getCachedSigningSecret() ??
+    process.env.RECEIPT_SIGNING_SECRET ??
+    'famsaving-local-receipt-signing-secret-v1'
+  );
 }
 
 async function getSigningSecret(): Promise<string> {

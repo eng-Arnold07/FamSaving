@@ -27,7 +27,7 @@ function usesWorkerRole(connectionString: string): boolean {
 function createPgClient(connectionString: string, isHyperdrive: boolean): Client {
   return new Client({
     connectionString,
-    ssl: !isHyperdrive && needsSsl(connectionString) ? { rejectUnauthorized: false } : undefined,
+    ssl: isHyperdrive ? false : needsSsl(connectionString) ? { rejectUnauthorized: false } : undefined,
   });
 }
 
@@ -44,7 +44,7 @@ async function resolveConnection(kind: 'admin' | 'app'): Promise<{
       connectionString: bindings.HYPERDRIVE.connectionString,
       isHyperdrive: true,
       useSetLocalAppRole: kind === 'app',
-      useSetLocalServiceRole: kind === 'admin' && usesWorkerRole(bindings.HYPERDRIVE.connectionString),
+      useSetLocalServiceRole: kind === 'admin',
     };
   }
 
