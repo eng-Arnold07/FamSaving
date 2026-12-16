@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+/* FamSaving Design System Tokens — directly from brand guidelines tokens.css */
+:root,
+[data-theme="light"] {
+  --green-700: #155e3b;
+  --green-900: #0d3b26;
+  --green-50: #e6f0ea;
+  --gold-400: #f2b33d;
+  --gold-700: #c98a12;
+  --gold-50: #fdf3dc;
+  --gold-ink: #7a5200;
+  --cream: #fbf8f1;
+  --white: #ffffff;
+  --ink: #17231c;
+  --ink-muted: #4f5e55;
+  --line: #e3ded2;
+  --danger: #b42318;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+
+  --font-sans: var(--font-dm-sans), "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@theme inline {
+  --color-green-700: var(--green-700);
+  --color-green-900: var(--green-900);
+  --color-green-50: var(--green-50);
+  --color-gold-400: var(--gold-400);
+  --color-gold-700: var(--gold-700);
+  --color-gold-50: var(--gold-50);
+  --color-gold-ink: var(--gold-ink);
+  --color-cream: var(--cream);
+  --color-white: var(--white);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-sans);
+}
+
+html,
+body {
+  background-color: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Official FamSaving Typography Classes */
+.amount-hero {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.heading {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Minimum 44x44 tap target & clear visible keyboard focus */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--green-700);
+  outline-offset: 2px;
+}
+
+/* Prevent iOS zoom on inputs */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Brand Buttons */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background-color: var(--green-700);
+  color: var(--cream);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+.btn-primary:hover {
+  background-color: var(--green-900);
+}
+.btn-primary:active {
+  background-color: var(--green-900);
+  transform: scale(0.99);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.btn-secondary:hover {
+  background-color: var(--cream);
+  border-color: var(--ink-muted);
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background-color: var(--danger);
+  color: var(--white);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+.btn-danger:hover {
+  opacity: 0.92;
+}
+
+.fs-card {
+  background-color: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.fs-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--white);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  font-size: 16px;
+  line-height: 24px;
+  transition: border-color 120ms ease;
+}
+.fs-input:focus {
+  border-color: var(--green-700);
+  outline: none;
+}
+.fs-input-error {
+  border-color: var(--danger) !important;
+}
+
+@keyframes pulse-skeleton {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeleton {
+  background-color: var(--line);
+  border-radius: var(--radius-md);
+  animation: pulse-skeleton 1.3s ease-in-out infinite;
+}
+
+/* Safe area bottom spacing for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}

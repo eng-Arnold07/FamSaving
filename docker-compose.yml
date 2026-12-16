@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: famsaving-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: famsaving
+      POSTGRES_USER: famsaving_admin
+      POSTGRES_PASSWORD: famsaving_dev_password
+    ports:
+      - "5439:5432"
+    volumes:
+      - famsaving_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U famsaving_admin -d famsaving"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  famsaving_pgdata:
