@@ -32,6 +32,21 @@ const LINE = rgb(0.89, 0.871, 0.824); // #E3DED2
 const DANGER = rgb(0.706, 0.137, 0.094); // #B42318
 const WHITE = rgb(1, 1, 1);
 
+/**
+ * Standard Helvetica in pdf-lib uses WinAnsi encoding, which rejects characters
+ * like Unicode minus (U+2212) emitted by formatOwedUgx / formatUgx for negative values.
+ */
+function toPdfText(text: string): string {
+  return text
+    .replace(/\u2212/g, '-')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2022/g, '·')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+}
+
 export async function generateYearEndStatementPdf(input: StatementPdfInput): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595.28, 841.89]); // A4
@@ -59,7 +74,9 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
     font: fontRegular,
     color: CREAM,
   });
-  const docTag = input.status === 'closed' ? `FINAL ${input.year} STATEMENT` : `DRAFT ${input.year} STATEMENT`;
+  const docTag = toPdfText(
+    input.status === 'closed' ? `FINAL ${input.year} STATEMENT` : `DRAFT ${input.year} STATEMENT`,
+  );
   const tagWidth = fontBold.widthOfTextAtSize(docTag, 11);
   page.drawText(docTag, {
     x: width - 48 - tagWidth,
@@ -71,12 +88,12 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
 
   // Member details block
   let y = height - 150;
-  page.drawText(input.groupName, { x: 48, y, size: 12, font: fontRegular, color: MUTED });
+  page.drawText(toPdfText(input.groupName), { x: 48, y, size: 12, font: fontRegular, color: MUTED });
   y -= 24;
-  page.drawText(input.memberName, { x: 48, y, size: 22, font: fontBold, color: INK });
+  page.drawText(toPdfText(input.memberName), { x: 48, y, size: 22, font: fontBold, color: INK });
   y -= 20;
   page.drawText(
-    `Phone: ${input.phone}   •   Monthly saving commitment: ${formatUgx(input.monthlyCommitment)}`,
+    toPdfText(`Phone: ${input.phone}   ·   Monthly saving commitment: ${formatUgx(input.monthlyCommitment)}`),
     { x: 48, y, size: 11, font: fontRegular, color: MUTED },
   );
 
@@ -90,14 +107,14 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
     font: fontBold,
     color: INK,
   });
-  page.drawText(formatUgx(input.payoutRounded), {
+  page.drawText(toPdfText(formatUgx(input.payoutRounded)), {
     x: 68,
     y: y + 16,
     size: 28,
     font: fontBold,
     color: input.payoutRounded < 0 ? DANGER : INK,
   });
-  const exactNote = `Exact before rounding: ${formatUgx(input.payoutExact)}`;
+  const exactNote = toPdfText(`Exact before rounding: ${formatUgx(input.payoutExact)}`);
   const exactW = fontRegular.widthOfTextAtSize(exactNote, 10);
   page.drawText(exactNote, {
     x: width - 68 - exactW,
@@ -171,9 +188,11 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
       color: LINE,
     });
     const font = r.bold ? fontBold : fontRegular;
-    page.drawText(r.label, { x: 68, y: rowY, size: 11, font, color: INK });
-    const valW = fontBold.widthOfTextAtSize(r.value, 11);
-    page.drawText(r.value, {
+    const labelText = toPdfText(r.label);
+    const valText = toPdfText(r.value);
+    page.drawText(labelText, { x: 68, y: rowY, size: 11, font, color: INK });
+    const valW = fontBold.widthOfTextAtSize(valText, 11);
+    page.drawText(valText, {
       x: width - 68 - valW,
       y: rowY,
       size: 11,
@@ -193,7 +212,7 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
 
   if (input.status === 'closed') {
     const closeDate = input.closedAt ? formatShortDate(input.closedAt.slice(0, 10)) : `${input.year}`;
-    page.drawText(`Closed on ${closeDate}`, {
+    page.drawText(toPdfText(`Closed on ${closeDate}`), {
       x: 48,
       y: footerY + 24,
       size: 11,
@@ -201,17 +220,22 @@ export async function generateYearEndStatementPdf(input: StatementPdfInput): Pro
       color: GREEN,
     });
     page.drawText(
-      `Prepared by: ${input.closedByName ?? 'Treasurer'}   •   Approved by: ${input.approvedByName ?? 'Second Treasurer'}`,
+      toPdfText(
+        `Prepared by: ${input.closedByName ?? 'Treasurer'}   ·   Approved by: ${input.approvedByName ?? 'Second Treasurer'}`,
+      ),
       { x: 48, y: footerY + 6, size: 10, font: fontRegular, color: MUTED },
     );
   } else {
-    page.drawText('Draft statement — figures will lock when the fiscal year is closed by two treasurers.', {
-      x: 48,
-      y: footerY + 20,
-      size: 10,
-      font: fontRegular,
-      color: MUTED,
-    });
+    page.drawText(
+      toPdfText('Draft statement - figures will lock when the fiscal year is closed by two treasurers.'),
+      {
+        x: 48,
+        y: footerY + 20,
+        size: 10,
+        font: fontRegular,
+        color: MUTED,
+      },
+    );
   }
 
   page.drawText('Generated by FamSaving from verified group ledger entries.', {
