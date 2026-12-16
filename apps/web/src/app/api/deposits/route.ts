@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
 
     if (receiptFile instanceof File && receiptFile.size > 0) {
       const arrayBuffer = await receiptFile.arrayBuffer();
-      const saved = savePrivateReceipt(
+      const saved = await savePrivateReceipt(
         Buffer.from(arrayBuffer),
         receiptFile.name,
         `${session.fiscalYear}`,

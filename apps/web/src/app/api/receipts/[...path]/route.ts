@@ -17,11 +17,11 @@ export async function GET(
   const exp = Number(request.nextUrl.searchParams.get('exp') ?? '0');
   const sig = request.nextUrl.searchParams.get('sig') ?? '';
 
-  if (uid !== session.profileId || !verifySignedReceiptUrl(relativePath, uid, exp, sig)) {
+  if (uid !== session.profileId || !(await verifySignedReceiptUrl(relativePath, uid, exp, sig))) {
     return NextResponse.json({ error: 'Receipt link expired or not allowed.' }, { status: 403 });
   }
 
-  const file = readPrivateReceipt(relativePath);
+  const file = await readPrivateReceipt(relativePath);
   if (!file) {
     return NextResponse.json({ error: 'Receipt file not found.' }, { status: 404 });
   }

@@ -9,6 +9,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'famsaving_app') THEN
     CREATE ROLE famsaving_app LOGIN PASSWORD 'famsaving_app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
   END IF;
+  EXECUTE format('GRANT famsaving_app TO %I', current_user);
 END
 $$;
 

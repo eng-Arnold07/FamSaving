@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { isCloudflareWorkersRuntime } from './cf-env';
 import { adminPool } from './db';
 
 export const SESSION_COOKIE_NAME = 'famsaving_session';
@@ -63,7 +64,7 @@ export async function createSessionCookie(profileId: string, groupId: string): P
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isCloudflareWorkersRuntime() || process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
   });

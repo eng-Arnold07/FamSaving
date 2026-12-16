@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       note = String(formData.get('note') ?? '').trim() || null;
       const file = formData.get('receipt');
       if (file instanceof File && file.size > 0) {
-        const saved = savePrivateReceipt(
+        const saved = await savePrivateReceipt(
           Buffer.from(await file.arrayBuffer()),
           file.name,
           `${session.fiscalYear}/expenses`,

@@ -34,7 +34,7 @@ export async function POST(
       return NextResponse.json({ error: 'Add a photo of the transfer receipt.' }, { status: 400 });
     }
 
-    const saved = savePrivateReceipt(
+    const saved = await savePrivateReceipt(
       Buffer.from(await receiptFile.arrayBuffer()),
       receiptFile.name,
       `${session.fiscalYear}/loans`,

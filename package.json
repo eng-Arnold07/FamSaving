@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "npm run dev --workspace=@famsaving/web",
     "build": "npm run build --workspace=@famsaving/engine && npm run build --workspace=@famsaving/web",
+    "build:cf": "npm run build --workspace=@famsaving/engine && npm run build:vinext --workspace=@famsaving/web",
+    "deploy:cf": "npm run build --workspace=@famsaving/engine && npm run deploy:vinext --workspace=@famsaving/web",
     "test:engine": "npm run test --workspace=@famsaving/engine",
     "test:engine:coverage": "npm run test:coverage --workspace=@famsaving/engine",
     "test:db": "vitest run db/security.test.ts",

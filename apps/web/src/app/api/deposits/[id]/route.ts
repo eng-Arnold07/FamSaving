@@ -37,7 +37,7 @@ export async function PATCH(
     let newReceiptPath: string | null = null;
     let newReceiptHash: string | null = null;
     if (receiptFile instanceof File && receiptFile.size > 0) {
-      const saved = savePrivateReceipt(
+      const saved = await savePrivateReceipt(
         Buffer.from(await receiptFile.arrayBuffer()),
         receiptFile.name,
         `${session.fiscalYear}`,

@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       periodEnd = String(formData.get('periodEnd') ?? '').trim();
       const file = formData.get('statement');
       if (file instanceof File && file.size > 0) {
-        const saved = savePrivateReceipt(
+        const saved = await savePrivateReceipt(
           Buffer.from(await file.arrayBuffer()),
           file.name,
           `${session.fiscalYear}/unit-trust`,
